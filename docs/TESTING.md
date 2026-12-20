@@ -70,6 +70,10 @@ Verify expired, foreign and hound credentials cannot advance the run.
 - `scripts/ios.sh test <simulator-UDID>` runs the iOS target with local
   DerivedData. Check the Debug identity, pairing approval and that overlapping
   refresh calls send one request per pending offset.
+- Run `scripts/ios-symbols.sh <archive>` on a signed archive. Verify both
+  UUIDs pass. On a disposable copy, remove the MapLibre dSYM, then try
+  substituting the Onon DWARF file. Both checks must fail. Follow the
+  [crash symbol instructions](TESTFLIGHT.md#crash-symbols) to test recovery.
 - With the [Release archive](TESTFLIGHT.md) and Dev installed on a test device,
   confirm their separate names, icons, URL handlers and empty initial Dev
   state. Pair only Dev to a test laptop, then verify Release is unchanged.

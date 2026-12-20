@@ -25,5 +25,15 @@
       </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction buildConfiguration="Debug"/>
-   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES">
+      <PostActions>
+         <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title="Verify Onon and attach MapLibre symbols" scriptText="&quot;$SRCROOT/../../scripts/ios-symbols.sh&quot; &quot;$ARCHIVE_PATH&quot; --install&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A10000000000000000000011" BuildableName="Onon.app" BlueprintName="Onon" ReferencedContainer="container:Onon.xcodeproj"/>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PostActions>
+   </ArchiveAction>
 </Scheme>

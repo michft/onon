@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Include and verify MapLibre crash symbols in iPhone archives, use automatic
+  signing for internal TestFlight uploads and fix Swift recording loader warnings.
+
 - Separate Onon Dev and Release installs, add Mac logic tests and prepare an
   internal TestFlight archive path. Prevent overlapping trail refreshes.
 - Review, copy or share bug reports on iPhone. Add a public issue form and a

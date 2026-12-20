@@ -46,6 +46,9 @@ leader/hound contract test against the laptop service and separate test
 server data. Verify Apple account setup, privacy and beta distribution with
 the owner before any upload.
 
+Confirm Apple accepts both Onon and MapLibre symbols on the next approved
+internal TestFlight upload.
+
 ## Remaining work
 
 | Order | Feature or acceptance gate | Current gap | Completion evidence |

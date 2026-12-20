@@ -567,7 +567,10 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    private func fixture(readSummaries: @escaping @MainActor (RecordingDatabase) async throws -> [RecordingSummary] = { try await $0.recordings() }, readRecording: @escaping @MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot? = { try await $0.recording(id: $1) }) async throws -> (AppModel, RecordingDatabase, URL, UUID) {
+    private func fixture(
+        readSummaries: (@MainActor (RecordingDatabase) async throws -> [RecordingSummary])? = nil,
+        readRecording: (@MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot?)? = nil
+    ) async throws -> (AppModel, RecordingDatabase, URL, UUID) {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }

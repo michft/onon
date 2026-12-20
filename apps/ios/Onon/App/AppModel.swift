@@ -34,12 +34,12 @@ final class AppModel: ObservableObject {
     private let pairingExchange: @MainActor (PairingQRCode) async throws -> Void
 
     init(database: RecordingDatabase? = nil,
-         readSummaries: @escaping @MainActor (RecordingDatabase) async throws -> [RecordingSummary] = { try await $0.recordings() },
-         readRecording: @escaping @MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot? = { try await $0.recording(id: $1) },
+         readSummaries: (@MainActor (RecordingDatabase) async throws -> [RecordingSummary])? = nil,
+         readRecording: (@MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot?)? = nil,
          pairingExchange: @escaping @MainActor (PairingQRCode) async throws -> Void = { try await PairingService().pair(qrCode: $0) }) {
         self.database = database
-        self.readSummaries = readSummaries
-        self.readRecording = readRecording
+        self.readSummaries = readSummaries ?? { try await $0.recordings() }
+        self.readRecording = readRecording ?? { try await $0.recording(id: $1) }
         self.pairingExchange = pairingExchange
     }
 

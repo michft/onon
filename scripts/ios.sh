@@ -57,12 +57,21 @@ if [[ $1 != check-archive ]]; then
 else
   echo "Unsigned build check only. Cannot distribute this archive."
 fi
+scripts/ios-symbols.sh "$archive"
 if [[ $1 == testflight ]]; then
   options=apps/ios/TestFlight.plist
   [[ $(plutil -extract testFlightInternalTestingOnly raw "$options") == true ]] || fail "Internal testing only."
+  [[ $(plutil -extract uploadSymbols raw "$options") == true ]] || fail "Include debug symbols."
+  [[ $(plutil -extract signingStyle raw "$options") == automatic ]] || fail "Expected automatic signing."
+  [[ $(plutil -extract manageAppVersionAndBuildNumber raw "$options") == false ]] || fail "Preserve the archive build number."
   if [[ ${3:-} == --upload ]]; then
-    exec xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" \
-      -exportPath "$PWD/.local/exports/Onon-$2"
+    upload_options=$(mktemp "$PWD/.local/UploadOptions.XXXXXXXX")
+    trap 'rm -f "$upload_options"' EXIT
+    plutil -convert xml1 -o "$upload_options" "$options"
+    plutil -insert teamID -string "$team" "$upload_options"
+    xcodebuild -exportArchive -allowProvisioningUpdates -archivePath "$archive" -exportOptionsPlist "$upload_options" \
+      -exportPath "$PWD/.local/exports/Onon-$2-upload"
+    exit 0
   fi
 fi
 echo "Verified local archive $archive. Nothing uploaded."
