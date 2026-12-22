@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix the iPhone alert and pairing sheet dismissal warning. Dismissing an
+  earlier prompt can no longer clear a new alert or pairing request.
+
 ### 1.0 (5) — Internal TestFlight upload, 2026-12-23
 
 - Declare exempt encryption in the iPhone app and verify the declaration

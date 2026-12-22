@@ -12,10 +12,17 @@ final class AppModel: ObservableObject {
     @Published private(set) var captureFailure: String?
     @Published private(set) var finishingRecordingID: UUID?
     var finishNeedsRetry: Bool { finishingRecordingID != nil }
-    @Published private(set) var pendingPairing: PairingQRCode?
+    private(set) var pairingID: UUID?
+    private(set) var alertID: UUID?
+    @Published private(set) var pendingPairing: PairingQRCode? {
+        didSet { pairingID = pendingPairing.map { _ in UUID() } }
+    }
     @Published private(set) var isPairing = false
     @Published var alertMessage: String? {
-        didSet { if let alertMessage { Log.recording.error("Alert shown: \(alertMessage, privacy: .public)") } }
+        didSet {
+            alertID = alertMessage.map { _ in UUID() }
+            if let alertMessage { Log.recording.error("Alert shown: \(alertMessage, privacy: .public)") }
+        }
     }
 
     let locationRecorder = LocationRecorder()

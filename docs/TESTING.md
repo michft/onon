@@ -70,6 +70,10 @@ Verify expired, foreign and hound credentials cannot advance the run.
 - `scripts/ios.sh test <simulator-UDID>` runs the iOS target with local
   DerivedData. Check the Debug identity, pairing approval and that overlapping
   refresh calls send one request per pending offset.
+- In Onon Dev, open an invalid pairing link and dismiss the alert with OK.
+  Open the same synthetic local pairing link twice, first cancelling and
+  then swiping down. Verify each dismissal returns to the previous screen
+  without pairing or a SwiftUI warning about publishing during view updates.
 - Run `scripts/ios-symbols.sh <archive>` on a signed archive. Verify both
   UUIDs pass. On a disposable copy, remove the MapLibre dSYM, then try
   substituting the Onon DWARF file. Both checks must fail. Follow the
