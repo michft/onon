@@ -37,6 +37,15 @@ both sets of finished recordings there.
    internal-only export option locally. Neither command uploads. Open
    `.local/archives/Onon-5.xcarchive` in Organizer to inspect the archive.
 
+## Export compliance
+
+Onon and its current MapLibre dependency rely on iOS for encryption.
+The app declares [ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption)
+as Boolean false in [Info.plist](../apps/ios/Onon/Info.plist). The archive
+and TestFlight checks verify this value in the built app. Review the
+declaration and check together if the app or its libraries change how they
+use encryption.
+
 ## Crash symbols
 
 The shared scheme runs [ios-symbols.sh](../scripts/ios-symbols.sh) after

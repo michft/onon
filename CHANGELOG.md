@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 1.0 (5) — Internal TestFlight upload, 2026-12-23
+
+- Declare exempt encryption in the iPhone app and verify the declaration
+  before TestFlight uploads. Apple accepted the upload with Onon and MapLibre
+  symbols and started processing the build.
+
 - Include and verify MapLibre crash symbols in iPhone archives, use automatic
   signing for internal TestFlight uploads and fix Swift recording loader warnings.
 

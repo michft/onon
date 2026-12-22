@@ -48,6 +48,8 @@ read_info() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
 [[ $(read_info CFBundleIdentifier) == au.local.onon && $(read_info CFBundleDisplayName) == Onon &&
    $(read_info CFBundleVersion) == "$2" && $(read_info CFBundleURLTypes:0:CFBundleURLSchemes:0) == onon &&
    $(read_info CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName) == AppIcon ]] || fail "Unexpected release identity."
+[[ $(plutil -extract ITSAppUsesNonExemptEncryption raw -expect bool "$app/Info.plist") == false ]] ||
+  fail "Expected the reviewed export compliance declaration. See docs/TESTFLIGHT.md."
 [[ -f "$app/PrivacyInfo.xcprivacy" ]] || fail "Missing privacy manifest."
 cmp "$map/onon-regions.pmtiles" "$app/Protomaps/onon-regions.pmtiles"
 if [[ $1 != check-archive ]]; then
