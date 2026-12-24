@@ -18,7 +18,7 @@ For a pre-recorded run, the hare selects a synced recording. The trailmaster
 or trailmistress starts release and follows the recorded order. Reveal only
 the continuous section reached within about 20 metres. A nearby return leg,
 crossing or parallel street must stay hidden until its turn. Hounds receive
-only released geometry and waypoints. Keep each phone's own GPS fix local.
+only released geometry, turn marks and waypoints. Keep each phone's own GPS fix local.
 
 ### First use on iPhone
 

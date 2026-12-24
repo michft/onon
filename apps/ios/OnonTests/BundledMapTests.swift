@@ -3,6 +3,22 @@ import XCTest
 @testable import Onon
 
 final class BundledMapTests: XCTestCase {
+    func testStreetNamesFromBundledTilesAndOutsideCoverage() {
+        var index = StreetIndex()
+        func street(_ latitude: Double, _ longitude: Double) -> String? {
+            index.street(at: TrailPoint(latitude: latitude, longitude: longitude, waypoint: false), toward: nil)
+        }
+        XCTAssertEqual(street(-33.86671747, 151.20580494), "York Street")
+        XCTAssertEqual(street(-37.81439281, 144.96245518), "Bourke Street")
+        // At an intersection, use the outgoing leg or leave the name unknown.
+        XCTAssertNil(street(-33.8670148, 151.2058318))
+        XCTAssertNil(street(-37.8141703, 144.9632156))
+        let junction = TrailPoint(latitude: -33.8670148, longitude: 151.2058318, waypoint: false)
+        let north = TrailPoint(latitude: -33.86671747, longitude: 151.20580494, waypoint: false)
+        XCTAssertEqual(index.street(at: junction, toward: north), "York Street")
+        XCTAssertNil(street(0, 0))
+    }
+
     func testPackagedLightAndDarkStylesHaveLocalMapFontsAndSprites() throws {
         for dark in [false, true] {
             let styleURL = try XCTUnwrap(BundledMap.styleURL(dark: dark))

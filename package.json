@@ -8,5 +8,9 @@
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "@mapbox/vector-tile": "2.0.5",
+    "pbf": "4.0.2"
   }
 }

@@ -172,7 +172,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func finish() async {
+    func finish(onSaved: (UUID) -> Void = { _ in }) async {
         guard let database, !isFinishing,
               let recordingID = finishingRecordingID ?? currentRecording?.summary.id else { return }
         isFinishing = true
@@ -199,6 +199,7 @@ final class AppModel: ObservableObject {
             }
             captureFailure = nil
             finishingRecordingID = nil
+            onSaved(recordingID)
             Log.recording.notice("Finished recording \(persisted.summary.id, privacy: .public) with \(persisted.summary.sampleCount) samples, \(persisted.summary.waypointCount) waypoints")
             await syncNow()
         } catch {
@@ -206,6 +207,30 @@ final class AppModel: ObservableObject {
             locationRecorder.stopCapture()
             alertMessage = "Capture remains stopped: \(error.localizedDescription) Tap Retry finish to finish saving."
         }
+    }
+
+    func setDirection(_ turn: TrailTurn?, recordingID: UUID, sequence: Int) async {
+        guard let database, let recording = currentRecording, recording.summary.id == recordingID,
+              recording.summary.state == .active, captureFailure == nil, finishingRecordingID == nil,
+              recording.samples.indices.contains(sequence) else { return }
+        let sample = recording.samples[sequence]
+        if turn != nil && (abs(sample.recordedAt.timeIntervalSinceNow) > 30 || !(0...20).contains(sample.horizontalAccuracy)) {
+            alertMessage = "Wait for a fresh GPS fix within 20 metres before marking a direction."
+            return
+        }
+        do {
+            try await database.setDirection(turn, recordingID: recordingID, sequence: sequence)
+            recordingRevision = UUID()
+            if currentRecording?.summary.id == recordingID {
+                currentRecording?.directions[sequence] = turn
+            }
+        } catch { alertMessage = error.localizedDescription }
+    }
+
+    func finishedRecording(_ id: UUID) async throws -> RecordingSnapshot {
+        guard let database, let recording = try await readRecording(database, id),
+              recording.summary.state == .finished else { throw RecordingError.sessionNotFinished }
+        return recording
     }
 
     func addWaypoint() async {

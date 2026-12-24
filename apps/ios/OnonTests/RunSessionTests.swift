@@ -35,7 +35,7 @@ final class RunSessionTests: XCTestCase {
             offsets.append(request.url?.query)
             switch offsets.count {
             case 1: return Data(#"{"role":"hound","released":0,"points":[]}"#.utf8)
-            case 2: return Data(#"{"role":"hound","released":1,"points":[{"latitude":0,"longitude":1,"waypoint":true}]}"#.utf8)
+            case 2: return Data(#"{"role":"hound","released":1,"points":[{"latitude":0,"longitude":1,"waypoint":true,"direction":"right"}]}"#.utf8)
             case 3: throw URLError(.notConnectedToInternet)
             default: throw RunError.closed
             }
@@ -47,6 +47,7 @@ final class RunSessionTests: XCTestCase {
         XCTAssertFalse(session.active)
         await session.refresh()
         XCTAssertEqual(session.points.first?.waypoint, true)
+        XCTAssertEqual(session.points.first?.direction, .right)
         await session.refresh()
         XCTAssertFalse(session.connected)
         XCTAssertEqual(session.points.count, 1)

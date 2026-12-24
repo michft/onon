@@ -5,6 +5,7 @@ struct TrailPoint: Codable, Equatable {
     let latitude: Double
     let longitude: Double
     let waypoint: Bool
+    var direction: TrailTurn?
 
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
     var location: CLLocation { .init(latitude: latitude, longitude: longitude) }

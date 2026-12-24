@@ -59,15 +59,17 @@ export async function runRoutes(app: FastifyInstance) {
     if (after > end) return reply.code(400).send({ error: "invalid_offset" });
 
     // Associate markers with their original fix, never a nearby pass on a different leg.
-    const { rows } = await db.query<Coordinate & { waypoint: boolean }>(
-      `SELECT s.latitude, s.longitude, EXISTS (
+    const { rows } = await db.query<Coordinate & { waypoint: boolean; direction: string | null }>(
+      `SELECT s.latitude, s.longitude, s.direction, EXISTS (
          SELECT 1 FROM raw_waypoint_observations w WHERE w.recording_id = s.recording_id
          AND w.observed_at = s.observed_at AND w.latitude = s.latitude AND w.longitude = s.longitude
        ) AS waypoint FROM raw_samples s
        WHERE s.recording_id = $1 AND s.sample_index >= $2 AND s.sample_index < $3
        ORDER BY s.sample_index`, [run.recording_id, after, end]
     );
-    const points = rows.map(({ latitude, longitude, waypoint }) => ({ latitude, longitude, waypoint }));
+    const points = rows.map(({ latitude, longitude, waypoint, direction }) => ({
+      latitude, longitude, waypoint, direction: direction ?? undefined
+    }));
     return { role: leader ? "leader" : "hound", released: run.released, points };
   });
 

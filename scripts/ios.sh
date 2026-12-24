@@ -17,6 +17,7 @@ map=.local/onon/ios-map/Protomaps
 for resource in onon-regions.pmtiles light.json dark.json; do
   [[ -s "$map/$resource" ]] || fail "Missing $resource. See apps/ios/README.md for offline map setup."
 done
+compgen -G "$map/streets/*.json" >/dev/null || fail "Missing street index. Run scripts/prepare-ios-map.sh."
 xcode=(xcodebuild -project apps/ios/Onon.xcodeproj -scheme Onon
        -disableAutomaticPackageResolution -derivedDataPath "$PWD/.local/DerivedData")
 
@@ -52,6 +53,7 @@ read_info() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
   fail "Expected the reviewed export compliance declaration. See docs/TESTFLIGHT.md."
 [[ -f "$app/PrivacyInfo.xcprivacy" ]] || fail "Missing privacy manifest."
 cmp "$map/onon-regions.pmtiles" "$app/Protomaps/onon-regions.pmtiles"
+diff -qr "$map/streets" "$app/Protomaps/streets"
 if [[ $1 != check-archive ]]; then
   codesign --verify --deep --strict "$app"
   team=$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')

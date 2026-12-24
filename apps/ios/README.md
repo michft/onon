@@ -13,6 +13,9 @@ From the repository root, run `pnpm install`, then `scripts/prepare-ios-map.sh` 
 
 Open `Onon.xcodeproj`; Xcode resolves MapLibre Native through Swift Package Manager. Select a personal development team, install directly on the iPhone, and enable the app's Background Modes > Location updates capability if Xcode does not preserve the project setting. Keep code signing enabled, including on the simulator: app startup reads the iOS Keychain.
 
+Run the preparation again for existing checkouts to add the offline street
+index. It adds about 11 MB to the two-city map and uses the same source tiles.
+
 ## Builds and feedback
 
 Running the shared scheme opens **Onon Dev**. Archive keeps **Onon** for
@@ -29,7 +32,7 @@ instead. Drafts are discarded on dismissal.
 
 ## Progressive Trail Release
 
-Use the same trusted LAN and an updated server with migration 002. Only the
+Use the same trusted LAN and an updated server with migrations through 003. Only the
 hare needs recorder pairing. Each phone needs Onon and the bundled map.
 
 On the opening screen, choose your role for this run. You can go back and
@@ -37,7 +40,14 @@ choose again. A role choice gives instructions. An invitation grants access.
 
 1. **Hare** — tap **Record a trail** and start recording. No connection is
    required. An unfinished recording has a shortcut on the opening screen.
-   Finishing returns to the Hare screen. Pair the laptop if prompted, sync and
+   Tap **Left**, **Straight**, **Right** or **U-turn** as you reach a junction.
+   A mark uses the latest recorded point (within 30 seconds, accuracy within
+   20 m). Tapping again on the same point replaces it. **Undo last** removes
+   the most recent mark. Finish locks the marks and opens **Trail directions**.
+   Review the distances from the start, or reopen via **Saved trail directions**.
+   Street names and unmarked turns are estimates. Outside the bundled Sydney
+   and Melbourne areas or at uncertain junctions, expect **Street unknown**.
+   Return to **Hare**, pair the laptop if prompted, sync and
    select a trail. Confirm creation. Show the private QR only to the leader.
    Show the hound QR to everyone following. Return to Hare to show the codes
    again. They live in memory and expire after 24 hours.
@@ -49,7 +59,7 @@ choose again. A role choice gives instructions. An invitation grants access.
    still syncs.
 3. **Hound** — scan the hound invitation. Wait for release. Tap the location
    button to follow your own position. The trail grows as sections reach the
-   server. The last received map remains in memory during outages.
+   server. Turn marks appear with the corresponding points. The last received map remains in memory during outages.
 4. **End** revokes access for everyone. **Leave** only exits on this phone.
    After leaving or restarting, rescan to recover server-confirmed progress.
    Leaving while offline loses unsent progress.
@@ -116,7 +126,10 @@ Response: `{"deviceToken","deviceId"}`
 
 ### Upload immutable recording
 
-`POST /api/v1/recordings`
+Unmarked trails use `POST /api/v1/recordings`. Trails with turn marks use
+`POST /api/v1/recordings/directions` so an older server cannot silently
+discard them. If sync shows **Retry pending**, check the server version
+and retry after upgrading. Local review works throughout.
 
 Headers: `Authorization: Bearer <device token>` and `Idempotency-Key: <recording UUID>`.
 

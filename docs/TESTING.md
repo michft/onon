@@ -54,10 +54,17 @@ next step for an unsynced trail. Check both invitations, a wrong-role scan,
 cancel and back navigation. Check the unfinished recording shortcut after
 relaunch, saved trails and server access.
 
+Run `scripts/ios.sh fast` for ordered directions and loop tests. Record an
+out-and-back offline. Mark each pass differently, replace one mark, undo it
+and mark again. Confirm that Finish opens the ordered directions, then reopen
+from Saved trails. Check street names, distance from start, missing coverage
+and the distinction between estimated turns and hare marks. Check that a
+server without the directions endpoint leaves marked uploads pending.
+
 For acceptance, use an isolated migrated server and three iPhones. Create a
 synthetic run as the paired hare. Check separate invitations and an empty
 hound view before release. Walk a crossing, retrace and adjacent return leg.
-Verify matching waypoints appear only on the correct pass. Check poor GPS,
+Verify matching waypoints and turn marks appear only on the correct pass. Check poor GPS,
 pause, manual preview and confirmation, lock, loss of network, reconnect,
 rescan and End. Check hound responses for hidden geometry and metadata.
 Verify expired, foreign and hound credentials cannot advance the run.

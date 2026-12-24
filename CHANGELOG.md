@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Let hares mark turns while recording and review street directions offline
+  after finishing or from saved trails. Show marks to hounds as each point
+  is released. Rebuild the iOS map and apply API migration 003 before sharing.
+
 - Fix the iPhone alert and pairing sheet dismissal warning. Dismissing an
   earlier prompt can no longer clear a new alert or pairing request.
 

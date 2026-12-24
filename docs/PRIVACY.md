@@ -17,7 +17,9 @@ Onon records precise location history. Treat the iPhone database, PostgreSQL vol
 
 Run invitations grant access to anyone holding the code. Protect the leader
 code like a password. It grants full trail visibility and release control.
-The hound code grants only the published trail. Joining alone never pairs a
+The hound code grants only the published trail and its released marks.
+A turn mark can indicate the next direction at the end of the visible path.
+The hare’s full street list stays on the recording phone. Joining alone never pairs a
 recorder. The server stores token hashes and the released sample count.
 
 A leader's GPS fixes stay on that phone. The released line end and update

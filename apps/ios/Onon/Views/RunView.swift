@@ -22,7 +22,12 @@ struct RunView: View {
                     .navigationDestination(for: RunDestination.self) { destination in
                         switch destination {
                         case .hare: HareView(invitations: $invitations)
-                        case .record: RecordingView()
+                        case .record:
+                            RecordingView { id in
+                                guard path.last == .record else { return }
+                                path[path.count - 1] = .directions(id)
+                            }
+                        case .directions(let id): TrailDirectionsView(recordingID: id)
                         case .join(let role):
                             JoinRunView(role: role) { invite in
                                 path.removeAll()
@@ -131,8 +136,13 @@ private struct HareView: View {
                         .font(.headline)
                         .padding(.vertical, 8)
                 }
+                if model.recordings.contains(where: { $0.state == .finished }) {
+                    NavigationLink(value: RunDestination.saved) {
+                        Label("Saved trail directions", systemImage: "list.number")
+                    }
+                }
             } footer: {
-                Text("Recording works offline. Allow precise location and Always access to keep recording with your phone locked.")
+                Text("Mark turns as you go. Finish to see street names and directions. Recording works offline. Allow precise location and Always access to keep recording with your phone locked.")
             }
             if invitations.isEmpty {
                 share

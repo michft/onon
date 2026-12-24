@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum RunDestination: Hashable {
-    case hare, record, join(RunRole), saved, server
+    case hare, record, join(RunRole), saved, directions(UUID), server
 }
 
 struct RunHome: View {

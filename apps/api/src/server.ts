@@ -3,7 +3,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import staticFiles from "@fastify/static";
-import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { z, ZodError } from "zod";
 import { adminCookieValue, createDeviceToken, pairingCodeHash, requireAdmin, requireDevice, sha256 } from "./auth.js";
 import { runRoutes } from "./runs.js";
@@ -84,10 +84,12 @@ export async function buildServer(): Promise<FastifyInstance> {
     return reply.send({ deviceToken, deviceId: body.deviceId });
   });
 
-  app.post("/api/v1/recordings", async (request, reply) => {
+  async function uploadRecording(request: FastifyRequest, reply: FastifyReply) {
     const device = await requireDevice(request, reply);
     if (!device) return;
-    const body = recordingUploadSchema.parse(request.body);
+    const parsed = recordingUploadSchema.safeParse(request.body);
+    if (!parsed.success) return handleError(parsed.error, reply);
+    const body = parsed.data;
     const idempotencyKey = request.headers["idempotency-key"];
     if (typeof idempotencyKey !== "string" || idempotencyKey !== body.id) {
       return reply.code(400).send({ error: "idempotency_key_must_equal_recording_id" });
@@ -130,11 +132,11 @@ export async function buildServer(): Promise<FastifyInstance> {
         await client.query(
           `INSERT INTO raw_samples
            (recording_id, sample_index, observed_at, latitude, longitude, horizontal_accuracy_m,
-            altitude_m, vertical_accuracy_m, speed_mps, course_degrees)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            altitude_m, vertical_accuracy_m, speed_mps, course_degrees, direction)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
           [body.id, sample.sequence, sample.recordedAt, sample.latitude, sample.longitude,
             sample.horizontalAccuracy, sample.altitude ?? null, sample.verticalAccuracy ?? null,
-            sample.speed ?? null, sample.course ?? null]
+            sample.speed ?? null, sample.course ?? null, sample.direction ?? null]
         );
       }
       for (const [index, waypoint] of body.waypoints.entries()) {
@@ -152,7 +154,9 @@ export async function buildServer(): Promise<FastifyInstance> {
       return "created";
     });
     return reply.code(status === "created" ? 201 : 200).send({ recordingId: body.id, status });
-  });
+  }
+  app.post("/api/v1/recordings", uploadRecording);
+  app.post("/api/v1/recordings/directions", uploadRecording);
 
   app.get("/api/v1/recordings", async (request, reply) => {
     if (!requireAdmin(request, reply)) return;
@@ -191,7 +195,7 @@ export async function buildServer(): Promise<FastifyInstance> {
     const samples = await db.query<{
       sample_index: number; observed_at: Date; latitude: number; longitude: number;
       horizontal_accuracy_m: number; altitude_m: number | null; vertical_accuracy_m: number | null;
-      speed_mps: number | null; course_degrees: number | null;
+      speed_mps: number | null; course_degrees: number | null; direction: string | null;
     }>("SELECT * FROM raw_samples WHERE recording_id = $1 ORDER BY sample_index", [recordingId]);
     const waypoints = await db.query<{
       id: string; observed_at: Date; latitude: number; longitude: number; horizontal_accuracy_m: number;
@@ -203,7 +207,7 @@ export async function buildServer(): Promise<FastifyInstance> {
         sequence: sample.sample_index, recordedAt: sample.observed_at.toISOString(), latitude: sample.latitude,
         longitude: sample.longitude, horizontalAccuracy: sample.horizontal_accuracy_m,
         altitude: sample.altitude_m, verticalAccuracy: sample.vertical_accuracy_m,
-        speed: sample.speed_mps, course: sample.course_degrees
+        speed: sample.speed_mps, course: sample.course_degrees, direction: sample.direction ?? undefined
       })),
       waypoints: waypoints.rows.map((waypoint) => ({
         id: waypoint.id, recordedAt: waypoint.observed_at.toISOString(), latitude: waypoint.latitude,

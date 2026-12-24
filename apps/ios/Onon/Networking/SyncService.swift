@@ -48,7 +48,7 @@ actor SyncService {
                 guard let snapshot = try await database.recording(id: id) else { continue }
                 let upload = try RecordingUpload(snapshot: snapshot)
                 try await database.setSyncState(recordingID: id, state: .uploading)
-                var request = URLRequest(url: endpoint)
+                var request = URLRequest(url: upload.destination(endpoint))
                 request.httpMethod = "POST"
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -102,4 +102,12 @@ final class ReachabilitySyncTrigger {
     }
 
     deinit { monitor.cancel() }
+}
+
+
+extension RecordingUpload {
+    // Older servers strip unknown fields. Use a distinct path so marked uploads retry after upgrade.
+    func destination(_ endpoint: URL) -> URL {
+        samples.contains(where: { $0.direction != nil }) ? endpoint.appendingPathComponent("directions") : endpoint
+    }
 }

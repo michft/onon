@@ -3,6 +3,10 @@ import MapLibre
 import SwiftUI
 import UIKit
 
+extension UIColor {
+    static let trailMark = UIColor(red: 0.01, green: 0.36, blue: 0.38, alpha: 1)
+}
+
 struct MapCanvas: UIViewRepresentable {
     let styleURL: URL?
     let recording: RecordingSnapshot?
@@ -46,6 +50,7 @@ struct MapCanvas: UIViewRepresentable {
 
         private var renderedRecordingID: UUID?
         private var track: MLNPolyline?
+        private var directionMarkers: [Int: DirectionAnnotation] = [:]
         private var renderedSampleCount = 0
         private var renderedWaypointIDs: Set<UUID> = []
 
@@ -79,6 +84,11 @@ struct MapCanvas: UIViewRepresentable {
                 marker.coordinate = point.coordinate
                 map.addAnnotation(marker)
             }
+            for point in added {
+                if let turn = point.direction {
+                    map.addAnnotation(DirectionAnnotation(turn: turn, coordinate: point.coordinate))
+                }
+            }
             renderedSampleCount = points.count
         }
 
@@ -91,11 +101,23 @@ struct MapCanvas: UIViewRepresentable {
                 track = nil
                 renderedSampleCount = 0
                 renderedWaypointIDs = []
+                directionMarkers = [:]
             }
             guard let recording else { return }
 
             extendTrack(recording.samples.lazy.map(\.coordinate), on: map)
             renderedSampleCount = recording.samples.count
+
+            for (index, marker) in directionMarkers where recording.directions[index] != marker.turn {
+                map.removeAnnotation(marker)
+                directionMarkers[index] = nil
+            }
+            for (index, turn) in recording.directions where directionMarkers[index] == nil {
+                guard recording.samples.indices.contains(index) else { continue }
+                let marker = DirectionAnnotation(turn: turn, coordinate: recording.samples[index].coordinate)
+                directionMarkers[index] = marker
+                map.addAnnotation(marker)
+            }
 
             let newWaypoints = recording.waypoints.filter { !renderedWaypointIDs.contains($0.id) }
             guard !newWaypoints.isEmpty else { return }
@@ -116,6 +138,22 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, imageFor annotation: MLNAnnotation) -> MLNAnnotationImage? {
+            if let marker = annotation as? DirectionAnnotation {
+                let key = "turn-" + marker.turn.rawValue
+                if let cached = mapView.dequeueReusableAnnotationImage(withIdentifier: key) { return cached }
+                let image = UIGraphicsImageRenderer(size: CGSize(width: 36, height: 36)).image { context in
+                    UIColor.white.setFill()
+                    context.cgContext.fillEllipse(in: CGRect(x: 0, y: 0, width: 36, height: 36))
+                    UIColor.trailMark.setFill()
+                    context.cgContext.fillEllipse(in: CGRect(x: 2, y: 2, width: 32, height: 32))
+                    let style = UIImage.SymbolConfiguration(pointSize: 18, weight: .bold)
+                    if let icon = UIImage(systemName: marker.turn.symbol, withConfiguration: style) {
+                        icon.withTintColor(.white, renderingMode: .alwaysOriginal)
+                            .draw(at: CGPoint(x: 18 - icon.size.width / 2, y: 18 - icon.size.height / 2))
+                    }
+                }
+                return MLNAnnotationImage(image: image, reuseIdentifier: key)
+            }
             guard annotation is WaypointAnnotation else { return nil }
             let identifier = "waypoint-circle-dot"
             if let reused = mapView.dequeueReusableAnnotationImage(withIdentifier: identifier) { return reused }
@@ -140,6 +178,19 @@ struct MapCanvas: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, lineWidthForPolylineAnnotation annotation: MLNPolyline) -> CGFloat { 5 }
     }
+}
+
+private final class DirectionAnnotation: MLNPointAnnotation {
+    let turn: TrailTurn
+
+    init(turn: TrailTurn, coordinate: CLLocationCoordinate2D) {
+        self.turn = turn
+        super.init()
+        self.coordinate = coordinate
+        title = turn.instruction
+    }
+
+    required init?(coder: NSCoder) { return nil }
 }
 
 private final class WaypointAnnotation: MLNPointAnnotation {}

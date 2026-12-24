@@ -38,6 +38,12 @@ _Avoid_: Base-map trail, route
 A user-placed symbol attached beside a **Trail Overlay** that shows the trail's recorded direction.
 _Avoid_: Free-standing arrow, compass heading
 
+**Turn mark**:
+The hare’s choice of left, straight, right or U-turn for a specific GPS sample.
+It can be replaced or undone during active capture and locks on finish. The
+iPhone estimates street names and unmarked turns locally when viewing a saved
+recording. These estimates never alter the GPS trail or create web Direction Arrows.
+
 **Waypoint**:
 A point symbol whose centre dot marks its exact coordinate and whose outer circle keeps it visible.
 _Avoid_: Approximate area, trail vertex
@@ -237,6 +243,11 @@ Consumes a one-time code.
 
 #### `POST /api/v1/recordings`
 
+Recordings with turn marks use `POST /api/v1/recordings/directions` with the
+same contract. An optional sample field `direction` takes `left`, `straight`,
+`right` or `uTurn`. The distinct path prevents older servers accepting a
+recording while dropping its marks. Apply migration 003 before updating the API.
+
 Device token required. `Idempotency-Key` must equal the recording UUID. A repeated identical upload returns `existing`; a different body with an existing key returns `409`.
 
 ```json
@@ -289,7 +300,7 @@ Admin cookie required. Returns immutable recording and samples.
 A **Run** shares a continuous prefix of a finished recording in sample order.
 The hare selects the recording. The trailmaster or trailmistress (leader)
 controls release. Hounds follow. This iPhone workflow uses original sample
-geometry and waypoints attached to the same fix. Web edits, arrows and PDF
+geometry, turn marks and waypoints attached to the same fix. Web edits, arrows and PDF
 exports are separate.
 
 The leader phone starts within 20 m of the first sample. Each subsequent fix
@@ -303,7 +314,7 @@ Uncertain progress holds until a better match or confirmed manual advance.
   `houndToken` once. Run access lasts 24 hours.
 - `GET /api/v1/runs/:id?after=N` uses a run bearer token. Skip N samples
   (default zero). Return `role`, `released` and ordered `points` containing only
-  latitude, longitude and a waypoint flag. Leaders receive the entire remaining
+  latitude, longitude, a waypoint flag and optional `direction`. Leaders receive the entire remaining
   trail. Hounds receive only the released remainder.
 - Leader-only `PUT /api/v1/runs/:id` takes `released` as a count, initially
   zero. The server retains the greatest accepted count and returns it.

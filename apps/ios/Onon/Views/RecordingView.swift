@@ -3,7 +3,7 @@ import SwiftUI
 
 struct RecordingView: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.dismiss) private var dismiss
+    let onFinished: (UUID) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @State private var confirmFinish = false
     @State private var recenterRequest = 0
@@ -40,6 +40,10 @@ struct RecordingView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
                 statusCard
+                if let recording = model.currentRecording, recording.summary.state == .active,
+                   model.captureFailure == nil, model.finishingRecordingID == nil {
+                    directionControls(recording)
+                }
                 controls
             }
             .padding()
@@ -53,16 +57,52 @@ struct RecordingView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Finish this recording?", isPresented: $confirmFinish) {
-            Button("Finish recording", role: .destructive) { Task { await finish() } }
+            Button("Finish recording", role: .destructive) { Task { await model.finish(onSaved: onFinished) } }
             Button("Keep recording", role: .cancel) {}
         } message: {
-            Text("Finishing is permanent. The raw recording stays on this phone after sync.")
+            Text("Finishing locks your marks and opens trail directions. The recording stays on this phone after sync.")
         }
     }
 
-    private func finish() async {
-        await model.finish()
-        if model.currentRecording == nil && !model.finishNeedsRetry { dismiss() }
+    private func directionControls(_ recording: RecordingSnapshot) -> some View {
+        let latest = recording.directions.keys.max()
+        return VStack(spacing: 6) {
+            HStack {
+                if let latest, let turn = recording.directions[latest] {
+                    Text("Last mark · \(turn.title)").font(.subheadline.bold())
+                    Spacer()
+                    Button {
+                        Task { await model.setDirection(nil, recordingID: recording.summary.id, sequence: latest) }
+                    } label: {
+                        Label("Undo last", systemImage: "arrow.uturn.backward")
+                    }
+                    .font(.subheadline)
+                } else {
+                    Text(recording.samples.isEmpty ? "Waiting for GPS to mark a turn" : "Mark a direction here")
+                        .font(.subheadline.bold())
+                    Spacer()
+                }
+            }
+            HStack(spacing: 8) {
+                ForEach(TrailTurn.allCases, id: \.self) { turn in
+                    Button {
+                        guard let sample = recording.samples.last else { return }
+                        Task { await model.setDirection(turn, recordingID: recording.summary.id, sequence: sample.id) }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: turn.symbol).font(.title3.bold())
+                            Text(turn.title).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(colorScheme == .dark ? Color.teal : Color(uiColor: .trailMark))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Mark " + turn.title)
+                }
+            }
+            .disabled(recording.samples.isEmpty)
+        }
     }
 
     private var statusCard: some View {
@@ -72,8 +112,9 @@ struct RecordingView: View {
                 .frame(width: 12, height: 12)
             VStack(alignment: .leading) {
                 Text(statusText).font(.headline)
-                if let summary = model.currentRecording?.summary {
-                    Text("\(summary.sampleCount) samples · \(summary.waypointCount) waypoints")
+                if let recording = model.currentRecording {
+                    let summary = recording.summary
+                    Text("^[\(summary.sampleCount) point](inflect: true) · ^[\(summary.waypointCount) waypoint](inflect: true) · ^[\(recording.directions.count) mark](inflect: true)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -96,7 +137,7 @@ struct RecordingView: View {
 
     @ViewBuilder private var controls: some View {
         if model.finishNeedsRetry {
-            control("Retry finish", icon: "arrow.clockwise") { Task { await finish() } }
+            control("Retry finish", icon: "arrow.clockwise") { Task { await model.finish(onSaved: onFinished) } }
                 .tint(.red)
                 .controlSize(.large)
         } else if let state = model.currentRecording?.summary.state {

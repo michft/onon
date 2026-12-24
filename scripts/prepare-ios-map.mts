@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { createContext, runInContext } from "node:vm";
+import { prepareStreets } from "./ios-streets.mts";
 import { nativeBundle } from "../apps/web/src/protomaps-regions.ts";
 import { surfaceMapStyle } from "../apps/web/src/protomaps-style.ts";
 type StyleSpecification = Parameters<typeof surfaceMapStyle>[0];
@@ -63,6 +64,7 @@ for (const flavor of ["light", "dark"] as const) {
   }
 }
 writeFileSync(`${staging}/provenance.json`, readFileSync(resolve(trial, "provenance/bundle-metadata.json")));
+prepareStreets(trial, staging);
 rmSync(output, { recursive: true, force: true });
 renameSync(staging, output);
 console.log(`Bundled offline ${nativeBundle.regions.map((region) => region.name).join(" and ")} map prepared: ${output}`);
