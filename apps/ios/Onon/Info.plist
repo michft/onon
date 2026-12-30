@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Onon</string>
+	<string>$(ONON_DISPLAY_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,25 +20,27 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>au.local.onon</string>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>onon</string>
+				<string>$(ONON_URL_SCHEME)</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan the pairing code shown by your Onon laptop.</string>
+	<string>Scan a run invitation or a pairing code from your Onon laptop.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Record a trail while the iPhone is locked or Onon is in the background.</string>
+	<string>Record or progressively release a trail while the iPhone is locked or Onon is in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Show your position and record trail and waypoint coordinates.</string>
+	<string>Show your position, record trails and waypoints, or release a trail as you follow it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to your local Onon map and recording server.</string>
 	<key>NSAppTransportSecurity</key>

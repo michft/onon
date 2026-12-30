@@ -1,0 +1,40 @@
+name: Report a bug
+description: Tell us what went wrong while using Onon.
+title: "[Bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Remove locations, names, server addresses, QR codes and recordings.
+        In Onon, choose **Report a bug** and copy the reviewed report, or describe it below.
+  - type: textarea
+    id: report
+    attributes:
+      label: What happened?
+      description: Paste the report from Onon or fill in the steps, expected result, actual result and build.
+      placeholder: |
+        Where in the app?
+        What did you do?
+        What did you expect?
+        What happened instead?
+        App version, build and iOS version
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often?
+      options:
+        - Once
+        - Sometimes
+        - Every time
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before posting
+      options:
+        - label: I checked my report and attachments for private information.
+          required: true

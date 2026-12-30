@@ -38,6 +38,12 @@ _Avoid_: Base-map trail, route
 A user-placed symbol attached beside a **Trail Overlay** that shows the trail's recorded direction.
 _Avoid_: Free-standing arrow, compass heading
 
+**Turn mark**:
+The hare’s choice of left, straight, right or U-turn for a specific GPS sample.
+It can be replaced or undone during active capture and locks on finish. The
+iPhone estimates street names and unmarked turns locally when viewing a saved
+recording. These estimates never alter the GPS trail or create web Direction Arrows.
+
 **Waypoint**:
 A point symbol whose centre dot marks its exact coordinate and whose outer circle keeps it visible.
 _Avoid_: Approximate area, trail vertex
@@ -237,6 +243,11 @@ Consumes a one-time code.
 
 #### `POST /api/v1/recordings`
 
+Recordings with turn marks use `POST /api/v1/recordings/directions` with the
+same contract. An optional sample field `direction` takes `left`, `straight`,
+`right` or `uTurn`. The distinct path prevents older servers accepting a
+recording while dropping its marks. Apply migration 003 before updating the API.
+
 Device token required. `Idempotency-Key` must equal the recording UUID. A repeated identical upload returns `existing`; a different body with an existing key returns `409`.
 
 ```json
@@ -283,6 +294,32 @@ Admin cookie required. Lists recording metadata, not sample payloads.
 #### `GET /api/v1/recordings/:recordingId`
 
 Admin cookie required. Returns immutable recording and samples.
+
+### Progressive Trail Release
+
+A **Run** shares a continuous prefix of a finished recording in sample order.
+The hare selects the recording. The trailmaster or trailmistress (leader)
+controls release. Hounds follow. This iPhone workflow uses original sample
+geometry, turn marks and waypoints attached to the same fix. Web edits, arrows and PDF
+exports are separate.
+
+The leader phone starts within 20 m of the first sample. Each subsequent fix
+must be fresh, accurate to 20 m or better and near the next expected point.
+Match forward motion up to the first distance minimum, turn or gap. A sparse
+step can be released within 20 m on approach. Stop there for that fix.
+Uncertain progress holds until a better match or confirmed manual advance.
+
+- `POST /api/v1/runs` accepts `recordingId` under the paired owner's device
+  token. Requires at least two samples. Returns `id`, `leaderToken` and
+  `houndToken` once. Run access lasts 24 hours.
+- `GET /api/v1/runs/:id?after=N` uses a run bearer token. Skip N samples
+  (default zero). Return `role`, `released` and ordered `points` containing only
+  latitude, longitude, a waypoint flag and optional `direction`. Leaders receive the entire remaining
+  trail. Hounds receive only the released remainder.
+- Leader-only `PUT /api/v1/runs/:id` takes `released` as a count, initially
+  zero. The server retains the greatest accepted count and returns it.
+- Leader-only `DELETE /api/v1/runs/:id` closes the run without changing the
+  recording. Missing, expired or invalid run access returns 403.
 
 ### Trail Overlays
 
@@ -553,6 +590,21 @@ aliases or silently changing GitHub configuration. A reporter reply to
 `needs-info` needs maintainer re-evaluation; it does not launch an agent.
 Assign an owner before starting accepted work and track progress through its
 assignment and implementation PR, without extra in-progress labels.
+
+The iPhone [report flow](../apps/ios/README.md#builds-and-feedback) hands off
+to the [bug form](../.github/ISSUE_TEMPLATE/bug.yml). GitHub uses the form
+from the default branch. Before enabling intake run `scripts/triage-labels.sh`
+to list missing labels. After explicit maintainer approval, adding `--apply`
+creates only missing definitions. It never edits existing labels or issues.
+The form requests `bug` and `needs-triage`. Check new reports for missing
+labels if the definitions have not been installed.
+
+Use `/triage` to review new reports, issues without a state, and replies to
+`needs-info`. Reproduce with synthetic data. Ask for missing steps, affected
+build and expected outcome. Confirm a category and a single state before
+writing. A ready issue should include a reproduction, acceptance checks and
+privacy constraints. Never copy private feedback into a public issue without
+permission.
 
 ## Documentation and project records
 

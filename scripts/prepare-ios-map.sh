@@ -4,7 +4,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
 require_command node
 require_command shasum
 # Downloads are checksum-pinned; a cached preparation needs no network.
-"$SCRIPT_DIR/download-protomaps-trial.sh"
+ONON_PROTOMAPS_ASSETS_ONLY=1 "$SCRIPT_DIR/download-protomaps-trial.sh"
 trial_dir="${ONON_DATA_ROOT:-$REPO_ROOT/.local/onon}/protomaps-trial"
 tool="$trial_dir/tools/pmtiles"
 IFS=$'\t' read -r bundle_file bundle_hash source_build < <(node --input-type=module - \

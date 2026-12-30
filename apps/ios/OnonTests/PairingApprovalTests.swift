@@ -1,8 +1,62 @@
+import Combine
 import XCTest
 @testable import Onon
 
 @MainActor
 final class PairingApprovalTests: XCTestCase {
+    func testAlertDismissalWaitsUntilAfterViewUpdate() async {
+        let model = AppModel()
+        model.alertMessage = "Retry"
+        let alert = RootView.alertPresented(model)
+        var updates = 0
+        let observer = model.$alertMessage.dropFirst().sink { _ in updates += 1 }
+        defer { observer.cancel() }
+        XCTAssertTrue(alert.wrappedValue)
+        alert.wrappedValue = false
+        alert.wrappedValue = false
+        XCTAssertEqual(updates, 0)
+        await finishViewUpdate()
+        XCTAssertNil(model.alertMessage)
+        XCTAssertEqual(updates, 1)
+    }
+
+    func testPairingSheetDismissalWaitsAndNeverApproves() async {
+        let model = AppModel(pairingExchange: { _ in XCTFail("Dismissal must not pair") })
+        model.receivePairing(payload: "onon://pair?server=http%3A%2F%2Fonon.local%3A3000&code=test")
+        let sheet = RootView.pairingPresented(model)
+        XCTAssertTrue(sheet.wrappedValue)
+        sheet.wrappedValue = false
+        XCTAssertNotNil(model.pendingPairing)
+        await finishViewUpdate()
+        XCTAssertNil(model.pendingPairing)
+        await model.confirmPairing()
+    }
+
+    func testOldDismissalsLeaveRepeatedPromptsIntact() async {
+        let model = AppModel()
+        let payload = "onon://pair?server=http%3A%2F%2Fonon.local%3A3000&code=test"
+        model.alertMessage = "Retry"
+        model.receivePairing(payload: payload)
+        let alert = RootView.alertPresented(model)
+        let sheet = RootView.pairingPresented(model)
+        alert.wrappedValue = false
+        sheet.wrappedValue = false
+        model.alertMessage = "Retry"
+        model.cancelPairing()
+        model.receivePairing(payload: payload)
+        alert.wrappedValue = false
+        sheet.wrappedValue = false
+        await finishViewUpdate()
+        XCTAssertEqual(model.alertMessage, "Retry")
+        XCTAssertEqual(model.pendingPairing?.pairingCode, "test")
+    }
+
+    private func finishViewUpdate() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+    }
+
     func testReceivingCancellingAndInvalidLinksNeverExchangeCredentials() async {
         var exchanges = 0
         let model = AppModel(pairingExchange: { _ in exchanges += 1; throw PairingError.invalidCode })

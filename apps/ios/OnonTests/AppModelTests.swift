@@ -5,6 +5,28 @@ import XCTest
 
 @MainActor
 final class AppModelTests: XCTestCase {
+    func testTurnNeedsGoodFixAndOpensOnlyAfterSaving() async throws {
+        let (model, _, _, id) = try await fixture()
+        defer { model.locationRecorder.stopCapture() }
+        for (sequence, accuracy, age) in [(0, 5.0, 45.0), (1, 28.0, 0.0)] {
+            await model.commit(CLLocation(coordinate: fix().coordinate, altitude: 0, horizontalAccuracy: accuracy,
+                                          verticalAccuracy: -1, timestamp: Date().addingTimeInterval(-age)))
+            await model.setDirection(.left, recordingID: id, sequence: sequence)
+            XCTAssertNotNil(model.alertMessage)
+            XCTAssertEqual(model.currentRecording?.directions, [:])
+            model.alertMessage = nil
+        }
+        await model.commit(fix())
+        await model.setDirection(.right, recordingID: id, sequence: 2)
+        await model.commit(fix())
+        XCTAssertEqual(model.currentRecording?.directions, [2: .right])
+        var saved: UUID?
+        await model.finish { saved = $0 }
+        XCTAssertEqual(saved, id)
+        let finished = try await model.finishedRecording(id)
+        XCTAssertEqual(finished.directions, [2: .right])
+    }
+
     func testPauseAndFinishRacesDoNotReportStorageFailure() async throws {
         for state in [RecordingState.paused, .finished] {
             let (model, database, _, id) = try await fixture()
@@ -567,7 +589,10 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    private func fixture(readSummaries: @escaping @MainActor (RecordingDatabase) async throws -> [RecordingSummary] = { try await $0.recordings() }, readRecording: @escaping @MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot? = { try await $0.recording(id: $1) }) async throws -> (AppModel, RecordingDatabase, URL, UUID) {
+    private func fixture(
+        readSummaries: (@MainActor (RecordingDatabase) async throws -> [RecordingSummary])? = nil,
+        readRecording: (@MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot?)? = nil
+    ) async throws -> (AppModel, RecordingDatabase, URL, UUID) {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }

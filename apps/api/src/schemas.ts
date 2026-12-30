@@ -19,7 +19,8 @@ const sampleSchema = z.object({
   altitude: z.number().optional(),
   verticalAccuracy: z.number().nonnegative().optional(),
   speed: z.number().optional(),
-  course: z.number().min(0).max(360).optional()
+  course: z.number().min(0).max(360).optional(),
+  direction: z.enum(["left", "straight", "right", "uTurn"]).optional()
 });
 
 const rawWaypointSchema = z.object({

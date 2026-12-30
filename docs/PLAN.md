@@ -12,6 +12,40 @@ Focused Melbourne checks and historical recorder evidence are distinguished in
 [TESTING.md](TESTING.md). Native selected-area downloads, broader coverage,
 workspace/PDF integration and physical acceptance remain open below.
 
+## Progressive Trail Release
+
+For a pre-recorded run, the hare selects a synced recording. The trailmaster
+or trailmistress starts release and follows the recorded order. Reveal only
+the continuous section reached within about 20 metres. A nearby return leg,
+crossing or parallel street must stay hidden until its turn. Hounds receive
+only released geometry, turn marks and waypoints. Keep each phone's own GPS fix local.
+
+### First use on iPhone
+
+Open with three choices in the language of the run. The hare can record
+offline immediately and connect a laptop when ready to share. The leader
+and hounds each see which invitation to ask for and what happens next.
+Keep unfinished recordings and existing invitations easy to find. Choosing
+a role never grants access. Explain Wi-Fi coverage before joining.
+
+Verify on three phones with a loop, a retrace, parallel streets, an interrupted
+connection and a restart. Decide whether to add a trailing privacy buffer.
+Live-hare recording and remote hosting are separate future work.
+
+## Faster iPhone testing and issue intake
+
+Keep production identity for existing installs. Give Debug an independent
+identity, isolate trail and feedback logic for Mac tests, and prepare an
+explicit Release archive for TestFlight review. Let runners draft a report
+without automatically attaching logs, GPS or credentials. Review the draft
+before sharing and route public issues through the existing triage states.
+Prevent overlapping refreshes from appending duplicate points.
+
+Follow up with a three-phone network interruption drill, a synthetic
+leader/hound contract test against the laptop service and separate test
+server data. Verify Apple account setup, privacy and beta distribution with
+the owner before any upload.
+
 ## Remaining work
 
 | Order | Feature or acceptance gate | Current gap | Completion evidence |
@@ -169,7 +203,7 @@ PostgreSQL is chosen over SQLite because the intended next deployment is online.
 - Provide manual Sync Now and visible pending/error status.
 - Keep the phone's raw copy until the server confirms receipt.
 - Make retries idempotent so they never create duplicate recordings.
-- Install directly from Xcode for MVP. No TestFlight or App Store work.
+- Keep direct Xcode installs available alongside local TestFlight preparation.
 
 ## Part 3: Web Workspace and Print Export
 
@@ -295,7 +329,7 @@ PostgreSQL is chosen over SQLite because the intended next deployment is online.
 - Accounts, cloud hosting, and public internet access.
 - Multi-user ownership and conflict resolution.
 - NAS deployment.
-- App Store and TestFlight distribution.
+- App Store release and live TestFlight distribution.
 - Web or PWA background recording.
 - Automatic OSM refresh schedules.
 - Planet-wide or all-Australia coverage.

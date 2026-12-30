@@ -1,9 +1,17 @@
-import CoreLocation
+@preconcurrency import CoreLocation
 import XCTest
 @testable import Onon
 
 @MainActor
 final class LocationRecorderTests: XCTestCase {
+    func testIdleAuthorizationCallbackDoesNotAskForAlways() {
+        let recorder = LocationRecorder()
+        let manager = ForegroundManager()
+        recorder.locationManagerDidChangeAuthorization(manager)
+        XCTAssertEqual(recorder.authorizationStatus, .authorizedWhenInUse)
+        XCTAssertEqual(manager.upgrades, 0)
+    }
+
     func testCountsAcceptedAndRejectedFixesAndForwardsOnlyAccepted() {
         let recorder = LocationRecorder()
         var forwarded: [CLLocation] = []
@@ -33,4 +41,10 @@ final class LocationRecorderTests: XCTestCase {
             timestamp: Date().addingTimeInterval(-age)
         )
     }
+}
+
+private final class ForegroundManager: CLLocationManager {
+    var upgrades = 0
+    override var authorizationStatus: CLAuthorizationStatus { .authorizedWhenInUse }
+    override func requestAlwaysAuthorization() { upgrades += 1 }
 }

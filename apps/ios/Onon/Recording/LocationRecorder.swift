@@ -32,6 +32,7 @@ final class LocationRecorder: NSObject, ObservableObject, @preconcurrency CLLoca
 
     private let manager = CLLocationManager()
     private(set) var isCapturing = false
+    private var awaitingCapturePermission = false
 
     private enum Rejection: String {
         case inaccurate
@@ -53,6 +54,7 @@ final class LocationRecorder: NSObject, ObservableObject, @preconcurrency CLLoca
     func requestPermission() {
         switch manager.authorizationStatus {
         case .notDetermined:
+            awaitingCapturePermission = true
             manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse:
             manager.requestAlwaysAuthorization()
@@ -80,6 +82,7 @@ final class LocationRecorder: NSObject, ObservableObject, @preconcurrency CLLoca
     func stopCapture() {
         guard isCapturing else { return }
         isCapturing = false
+        awaitingCapturePermission = false
         manager.stopUpdatingLocation()
         Log.location.notice("Capture stopped; \(self.statsSummary, privacy: .public)")
     }
@@ -87,8 +90,10 @@ final class LocationRecorder: NSObject, ObservableObject, @preconcurrency CLLoca
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         authorizationStatus = manager.authorizationStatus
         Log.location.notice("Authorization changed to \(self.authorizationDescription, privacy: .public)")
-        if manager.authorizationStatus == .authorizedWhenInUse {
-            manager.requestAlwaysAuthorization()
+        // Foreground access for viewing a map is independent of a request to record.
+        if awaitingCapturePermission, authorizationStatus != .notDetermined {
+            awaitingCapturePermission = false
+            if authorizationStatus == .authorizedWhenInUse { manager.requestAlwaysAuthorization() }
         }
         if isCapturing, [.authorizedAlways, .authorizedWhenInUse].contains(manager.authorizationStatus) {
             lastError = nil

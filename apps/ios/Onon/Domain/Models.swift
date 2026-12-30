@@ -102,6 +102,7 @@ struct RecordingSnapshot: Equatable, Sendable {
     let summary: RecordingSummary
     let samples: [RawSample]
     let waypoints: [WaypointObservation]
+    var directions: [Int: TrailTurn] = [:]
 
     /// Applies a committed sample without re-reading the whole recording from storage.
     func appending(_ sample: RawSample) -> RecordingSnapshot {
@@ -112,7 +113,7 @@ struct RecordingSnapshot: Equatable, Sendable {
                 sampleCount: summary.sampleCount + 1, waypointCount: summary.waypointCount
             ),
             samples: samples + [sample],
-            waypoints: waypoints
+            waypoints: waypoints, directions: directions
         )
     }
 }
@@ -144,6 +145,7 @@ struct RecordingUpload: Encodable, Sendable {
         let verticalAccuracy: Double?
         let speed: Double?
         let course: Double?
+        let direction: TrailTurn?
     }
 
     struct Waypoint: Encodable, Sendable {
@@ -177,7 +179,7 @@ struct RecordingUpload: Encodable, Sendable {
                 altitude: $0.altitude,
                 verticalAccuracy: $0.verticalAccuracy,
                 speed: $0.speed,
-                course: $0.course
+                course: $0.course, direction: snapshot.directions[$0.id]
             )
         }
         waypoints = snapshot.waypoints.map {

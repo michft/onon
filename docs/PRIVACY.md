@@ -13,6 +13,31 @@ Onon records precise location history. Treat the iPhone database, PostgreSQL vol
 - Map source data comes from OpenStreetMap; Onon does not upload recordings to OpenStreetMap.
 - No Onon account, cloud sync, analytics, advertising, or telemetry exists in the MVP.
 
+## Run sharing
+
+Run invitations grant access to anyone holding the code. Protect the leader
+code like a password. It grants full trail visibility and release control.
+The hound code grants only the published trail and its released marks.
+A turn mark can indicate the next direction at the end of the visible path.
+The hare’s full street list stays on the recording phone. Joining alone never pairs a
+recorder. The server stores token hashes and the released sample count.
+
+A leader's GPS fixes stay on that phone. The released line end and update
+timing can still suggest the leader's whereabouts. Hounds receive no participant
+markers, motion data, recording times or hidden coordinates. The run uses the
+original trail, including its start and finish. Check for sensitive locations
+before sharing. Closing a run cannot recall copies already received.
+
+## Bug reports
+
+The iPhone builds a draft in memory from a workflow, app name, version, build,
+iOS version and the reporter’s own words. It attaches no automatic location,
+recording, device ID, server address, QR code, screenshot or log. Free text
+can contain private information. Review it before sharing. Copy uses the
+local clipboard with a five-minute expiry. Recipients can keep their copies.
+The GitHub link contains only the template name. Submitting that form publishes
+the report publicly. Onon does not post it or require a GitHub login to share.
+
 ## Operator responsibilities
 
 - Use a trusted local network.

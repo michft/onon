@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- Let hares mark turns while recording and review street directions offline
+  after finishing or from saved trails. Show marks to hounds as each point
+  is released. Rebuild the iOS map and apply API migration 003 before sharing.
+
+- Fix the iPhone alert and pairing sheet dismissal warning. Dismissing an
+  earlier prompt can no longer clear a new alert or pairing request.
+
+### 1.0 (5) — Internal TestFlight upload, 2026-12-23
+
+- Declare exempt encryption in the iPhone app and verify the declaration
+  before TestFlight uploads. Apple accepted the upload with Onon and MapLibre
+  symbols and started processing the build.
+
+- Include and verify MapLibre crash symbols in iPhone archives, use automatic
+  signing for internal TestFlight uploads and fix Swift recording loader warnings.
+
+- Separate Onon Dev and Release installs, add Mac logic tests and prepare an
+  internal TestFlight archive path. Prevent overlapping trail refreshes.
+- Review, copy or share bug reports on iPhone. Add a public issue form and a
+  read-only preview of missing triage labels.
+
+- Open Onon on iPhone with a choice of run roles. Resume unfinished recordings,
+  record offline as the hare, or follow role-specific invitation steps. Scanning
+  the wrong code explains which invitation to request.
+
+- Add Progressive Trail Release for pre-recorded iPhone runs on a trusted LAN.
+  Separate QR invitations let the trailmaster or trailmistress release the
+  trail in order and hounds follow only the released section.
+
 - Bundle Sydney and Melbourne in the iPhone app as one offline PMTiles archive (97 MB, source build `20261030`). Sydney now spans Penrith to the sea and Hornsby to Sutherland; Melbourne spans the Airport to Monash Clayton and north of South Morang to below Clayton, including La Trobe. The recorder opens at the last known location.
 
 - Add checksum-pinned Melbourne CBD/inner-suburb vector tiles and local Light/Dark rendering with street names, Yarra River and Botanic Gardens scenes. Keep Sydney available and native Sydney preparation unchanged.

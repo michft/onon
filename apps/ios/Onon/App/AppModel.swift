@@ -12,10 +12,17 @@ final class AppModel: ObservableObject {
     @Published private(set) var captureFailure: String?
     @Published private(set) var finishingRecordingID: UUID?
     var finishNeedsRetry: Bool { finishingRecordingID != nil }
-    @Published private(set) var pendingPairing: PairingQRCode?
+    private(set) var pairingID: UUID?
+    private(set) var alertID: UUID?
+    @Published private(set) var pendingPairing: PairingQRCode? {
+        didSet { pairingID = pendingPairing.map { _ in UUID() } }
+    }
     @Published private(set) var isPairing = false
     @Published var alertMessage: String? {
-        didSet { if let alertMessage { Log.recording.error("Alert shown: \(alertMessage, privacy: .public)") } }
+        didSet {
+            alertID = alertMessage.map { _ in UUID() }
+            if let alertMessage { Log.recording.error("Alert shown: \(alertMessage, privacy: .public)") }
+        }
     }
 
     let locationRecorder = LocationRecorder()
@@ -34,12 +41,12 @@ final class AppModel: ObservableObject {
     private let pairingExchange: @MainActor (PairingQRCode) async throws -> Void
 
     init(database: RecordingDatabase? = nil,
-         readSummaries: @escaping @MainActor (RecordingDatabase) async throws -> [RecordingSummary] = { try await $0.recordings() },
-         readRecording: @escaping @MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot? = { try await $0.recording(id: $1) },
+         readSummaries: (@MainActor (RecordingDatabase) async throws -> [RecordingSummary])? = nil,
+         readRecording: (@MainActor (RecordingDatabase, UUID) async throws -> RecordingSnapshot?)? = nil,
          pairingExchange: @escaping @MainActor (PairingQRCode) async throws -> Void = { try await PairingService().pair(qrCode: $0) }) {
         self.database = database
-        self.readSummaries = readSummaries
-        self.readRecording = readRecording
+        self.readSummaries = readSummaries ?? { try await $0.recordings() }
+        self.readRecording = readRecording ?? { try await $0.recording(id: $1) }
         self.pairingExchange = pairingExchange
     }
 
@@ -165,7 +172,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func finish() async {
+    func finish(onSaved: (UUID) -> Void = { _ in }) async {
         guard let database, !isFinishing,
               let recordingID = finishingRecordingID ?? currentRecording?.summary.id else { return }
         isFinishing = true
@@ -192,6 +199,7 @@ final class AppModel: ObservableObject {
             }
             captureFailure = nil
             finishingRecordingID = nil
+            onSaved(recordingID)
             Log.recording.notice("Finished recording \(persisted.summary.id, privacy: .public) with \(persisted.summary.sampleCount) samples, \(persisted.summary.waypointCount) waypoints")
             await syncNow()
         } catch {
@@ -199,6 +207,30 @@ final class AppModel: ObservableObject {
             locationRecorder.stopCapture()
             alertMessage = "Capture remains stopped: \(error.localizedDescription) Tap Retry finish to finish saving."
         }
+    }
+
+    func setDirection(_ turn: TrailTurn?, recordingID: UUID, sequence: Int) async {
+        guard let database, let recording = currentRecording, recording.summary.id == recordingID,
+              recording.summary.state == .active, captureFailure == nil, finishingRecordingID == nil,
+              recording.samples.indices.contains(sequence) else { return }
+        let sample = recording.samples[sequence]
+        if turn != nil && (abs(sample.recordedAt.timeIntervalSinceNow) > 30 || !(0...20).contains(sample.horizontalAccuracy)) {
+            alertMessage = "Wait for a fresh GPS fix within 20 metres before marking a direction."
+            return
+        }
+        do {
+            try await database.setDirection(turn, recordingID: recordingID, sequence: sequence)
+            recordingRevision = UUID()
+            if currentRecording?.summary.id == recordingID {
+                currentRecording?.directions[sequence] = turn
+            }
+        } catch { alertMessage = error.localizedDescription }
+    }
+
+    func finishedRecording(_ id: UUID) async throws -> RecordingSnapshot {
+        guard let database, let recording = try await readRecording(database, id),
+              recording.summary.state == .finished else { throw RecordingError.sessionNotFinished }
+        return recording
     }
 
     func addWaypoint() async {

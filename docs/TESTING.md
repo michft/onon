@@ -41,6 +41,62 @@ Report which surfaces were checked and which still need acceptance. A unit
 test, browser capture, simulator run, and physical-device run prove different
 things; do not substitute one for another.
 
+## Progressive Trail Release checks
+
+Run `pnpm --filter @onon/api test test/runs.test.ts` and the API typecheck.
+The injected requests mock database queries. Run the iOS scheme with
+`TrailProgressTests`, `RunSessionTests`, `LocationRecorderTests`,
+`PairingApprovalTests` and `BundledMapTests`.
+
+On an unpaired phone, check that home shows the three roles and no permission
+prompt. Repeat after granting one-time location access and relaunching. Reach the recorder from Hare, return after finishing, and check the
+next step for an unsynced trail. Check both invitations, a wrong-role scan,
+cancel and back navigation. Check the unfinished recording shortcut after
+relaunch, saved trails and server access.
+
+Run `scripts/ios.sh fast` for ordered directions and loop tests. Record an
+out-and-back offline. Mark each pass differently, replace one mark, undo it
+and mark again. Confirm that Finish opens the ordered directions, then reopen
+from Saved trails. Check street names, distance from start, missing coverage
+and the distinction between estimated turns and hare marks. Check that a
+server without the directions endpoint leaves marked uploads pending.
+
+For acceptance, use an isolated migrated server and three iPhones. Create a
+synthetic run as the paired hare. Check separate invitations and an empty
+hound view before release. Walk a crossing, retrace and adjacent return leg.
+Verify matching waypoints and turn marks appear only on the correct pass. Check poor GPS,
+pause, manual preview and confirmation, lock, loss of network, reconnect,
+rescan and End. Check hound responses for hidden geometry and metadata.
+Verify expired, foreign and hound credentials cannot advance the run.
+
+## iPhone builds and reports
+
+- `scripts/ios.sh fast` runs the same trail and report sources on macOS as
+  the iOS target. No simulator, map download or signing needed. The iOS logic
+  PR workflow uses this Swift package.
+- `scripts/ios.sh test <simulator-UDID>` runs the iOS target with local
+  DerivedData. Check the Debug identity, pairing approval and that overlapping
+  refresh calls send one request per pending offset.
+- In Onon Dev, open an invalid pairing link and dismiss the alert with OK.
+  Open the same synthetic local pairing link twice, first cancelling and
+  then swiping down. Verify each dismissal returns to the previous screen
+  without pairing or a SwiftUI warning about publishing during view updates.
+- Run `scripts/ios-symbols.sh <archive>` on a signed archive. Verify both
+  UUIDs pass. On a disposable copy, remove the MapLibre dSYM, then try
+  substituting the Onon DWARF file. Both checks must fail. Follow the
+  [crash symbol instructions](TESTFLIGHT.md#crash-symbols) to test recovery.
+- With the [Release archive](TESTFLIGHT.md) and Dev installed on a test device,
+  confirm their separate names, icons, URL handlers and empty initial Dev
+  state. Pair only Dev to a test laptop, then verify Release is unchanged.
+- Start a report on Home, the recorder and both run maps. Check the suggested
+  workflow, whitespace-only validation, editing after review, Cancel, Done
+  and continued run updates. Use synthetic text. Verify the review contains
+  only the selected workflow, versions and entered text. The link must open
+  an empty public issue form once merged. Do not post a test issue.
+- Check invalid build numbers, an existing archive, missing signing team and
+  an unsigned archive fail before export. Inspect the archived privacy
+  manifest and offline resources. Verify Apple processing separately.
+
 ## Run focused checks
 
 - During iteration, run the smallest existing test file or named test that

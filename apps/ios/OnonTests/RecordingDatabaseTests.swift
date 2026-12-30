@@ -130,6 +130,41 @@ final class RecordingDatabaseTests: XCTestCase {
         XCTAssertEqual(snapshot, stored)
     }
 
+    func testDirectionsSurviveReopenAndSyncOnlyOnTheirOriginalPass() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("marks.sqlite")
+        let database = try RecordingDatabase(fileURL: url)
+        let id = try await database.startRecording()
+        let location = CLLocation(latitude: -33.86, longitude: 151.20)
+        for index in 0..<3 {
+            try await database.appendSample(recordingID: id, locationSample: RawSample(sequence: index, location: location))
+        }
+        try await database.setDirection(.right, recordingID: id, sequence: 0)
+        try await database.setDirection(.left, recordingID: id, sequence: 0)
+        try await database.setDirection(.straight, recordingID: id, sequence: 1)
+        try await database.setDirection(nil, recordingID: id, sequence: 1)
+        try await database.setDirection(.uTurn, recordingID: id, sequence: 2)
+        await XCTAssertThrowsErrorAsync { try await database.setDirection(.left, recordingID: id, sequence: 3) }
+        try await database.setState(recordingID: id, from: .active, to: .paused)
+        await XCTAssertThrowsErrorAsync { try await database.setDirection(.right, recordingID: id, sequence: 0) }
+        try await database.setState(recordingID: id, from: .paused, to: .finished)
+        await XCTAssertThrowsErrorAsync { try await database.setDirection(nil, recordingID: id, sequence: 0) }
+        let reopened = try RecordingDatabase(fileURL: url)
+        let value = try await reopened.recording(id: id)
+        var snapshot = try XCTUnwrap(value)
+        XCTAssertEqual(snapshot.directions, [0: .left, 2: .uTurn])
+        XCTAssertEqual(snapshot.samples.count, 3)
+        XCTAssertTrue(snapshot.waypoints.isEmpty)
+        let upload = try RecordingUpload(snapshot: snapshot)
+        XCTAssertEqual(upload.samples.map(\.direction), [.left, nil, .uTurn])
+        let base = URL(string: "http://onon.local/api/v1/recordings")!
+        XCTAssertEqual(upload.destination(base).path, "/api/v1/recordings/directions")
+        snapshot.directions = [:]
+        XCTAssertEqual(try RecordingUpload(snapshot: snapshot).destination(base), base)
+    }
+
     private func temporaryDatabase() throws -> RecordingDatabase {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

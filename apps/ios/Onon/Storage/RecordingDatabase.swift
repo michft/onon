@@ -117,6 +117,29 @@ actor RecordingDatabase {
         return Int(sqlite3_column_int64(statement, 0))
     }
 
+    // Markers are separate from immutable GPS data. The sequence identifies a pass through a loop.
+    func setDirection(_ turn: TrailTurn?, recordingID: UUID, sequence: Int) throws {
+        guard try state(recordingID: recordingID) == .active else { throw RecordingError.noActiveSession }
+        let key: [Binding] = [.text(recordingID.uuidString), .int(sequence)]
+        if let turn {
+            try run("INSERT OR REPLACE INTO trail_directions(recording_id, sequence, turn) VALUES (?, ?, ?)",
+                    key + [.text(turn.rawValue)])
+        } else {
+            try run("DELETE FROM trail_directions WHERE recording_id = ? AND sequence = ?", key)
+        }
+    }
+
+    private func directions(_ id: UUID) throws -> [Int: TrailTurn] {
+        let statement = try prepare("SELECT sequence, turn FROM trail_directions WHERE recording_id = ?",
+                                    bindings: [.text(id.uuidString)])
+        defer { sqlite3_finalize(statement) }
+        var result: [Int: TrailTurn] = [:]
+        while try Self.readRow(statement) {
+            result[Int(sqlite3_column_int64(statement, 0))] = TrailTurn(rawValue: textColumn(statement, 1))
+        }
+        return result
+    }
+
     func appendWaypoint(recordingID: UUID, waypoint: WaypointObservation) throws {
         try run(
             "INSERT INTO waypoint_observations(id, recording_id, recorded_at, latitude, longitude, horizontal_accuracy) VALUES(?, ?, ?, ?, ?, ?)",
@@ -136,7 +159,8 @@ actor RecordingDatabase {
         guard let summary = try summaries(whereClause: "WHERE r.id = ?", bindings: [.text(id.uuidString)]).first else {
             return nil
         }
-        return RecordingSnapshot(summary: summary, samples: try samples(id), waypoints: try waypoints(id))
+        return RecordingSnapshot(summary: summary, samples: try samples(id), waypoints: try waypoints(id),
+                                 directions: try directions(id))
     }
 
     func recordings() throws -> [RecordingSummary] {
@@ -221,7 +245,14 @@ actor RecordingDatabase {
                 BEFORE INSERT ON waypoint_observations
                 WHEN COALESCE((SELECT state FROM recordings WHERE id = NEW.recording_id), '') != 'active'
                 BEGIN SELECT RAISE(ABORT, 'recording is not active'); END;
-            PRAGMA user_version=2;
+            CREATE TABLE IF NOT EXISTS trail_directions(
+                recording_id TEXT NOT NULL,
+                sequence INTEGER NOT NULL,
+                turn TEXT NOT NULL CHECK(turn IN ('left','straight','right','uTurn')),
+                PRIMARY KEY(recording_id, sequence),
+                FOREIGN KEY(recording_id, sequence) REFERENCES samples(recording_id, sequence)
+            );
+            PRAGMA user_version=3;
             """,
             database: database
         )

@@ -4,24 +4,32 @@ struct RecordingsView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        NavigationStack {
-            List(model.recordings) { recording in
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(recording.startedAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(.headline)
-                    Text("\(recording.sampleCount) samples · \(recording.waypointCount) waypoints")
-                        .foregroundStyle(.secondary)
-                    Label(syncLabel(recording.syncState), systemImage: syncIcon(recording.syncState))
-                        .font(.caption)
-                        .foregroundStyle(recording.syncState == .failed ? .red : .secondary)
+        List(model.recordings) { recording in
+            if recording.state == .finished {
+                NavigationLink(value: RunDestination.directions(recording.id)) {
+                    row(recording)
                 }
-                .padding(.vertical, 3)
+            } else {
+                row(recording)
             }
-            .overlay {
-                if model.recordings.isEmpty { ContentUnavailableView("No recordings", systemImage: "figure.walk") }
-            }
-            .navigationTitle("Saved recordings")
         }
+        .overlay {
+            if model.recordings.isEmpty { ContentUnavailableView("No recordings", systemImage: "figure.walk") }
+        }
+        .navigationTitle("Saved trails")
+    }
+
+    private func row(_ recording: RecordingSummary) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(recording.startedAt.formatted(date: .abbreviated, time: .shortened))
+                .font(.headline)
+            Text("\(recording.sampleCount) samples · \(recording.waypointCount) waypoints")
+                .foregroundStyle(.secondary)
+            Label(syncLabel(recording.syncState), systemImage: syncIcon(recording.syncState))
+                .font(.caption)
+                .foregroundStyle(recording.syncState == .failed ? .red : .secondary)
+        }
+        .padding(.vertical, 3)
     }
 
     private func syncLabel(_ state: SyncState) -> String {

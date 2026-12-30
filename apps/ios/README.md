@@ -13,6 +13,60 @@ From the repository root, run `pnpm install`, then `scripts/prepare-ios-map.sh` 
 
 Open `Onon.xcodeproj`; Xcode resolves MapLibre Native through Swift Package Manager. Select a personal development team, install directly on the iPhone, and enable the app's Background Modes > Location updates capability if Xcode does not preserve the project setting. Keep code signing enabled, including on the simulator: app startup reads the iOS Keychain.
 
+Run the preparation again for existing checkouts to add the offline street
+index. It adds about 11 MB to the two-city map and uses the same source tiles.
+
+## Builds and feedback
+
+Running the shared scheme opens **Onon Dev**. Archive keeps **Onon** for
+Release. Check the name, version and build below the role buttons. See
+[local testing](../../docs/TESTING.md#iphone-builds-and-reports) and
+[internal beta preparation](../../docs/TESTFLIGHT.md).
+
+Tap **Report a bug** on Home or the ladybug while recording or following a
+run. Pick the workflow, describe your steps, expected result and what happened,
+then review. **Share report** opens the system share sheet. To file publicly,
+copy the report, open the GitHub form and paste it after removing sensitive
+details. GitHub requires an account. You can share directly with the organiser
+instead. Drafts are discarded on dismissal.
+
+## Progressive Trail Release
+
+Use the same trusted LAN and an updated server with migrations through 003. Only the
+hare needs recorder pairing. Each phone needs Onon and the bundled map.
+
+On the opening screen, choose your role for this run. You can go back and
+choose again. A role choice gives instructions. An invitation grants access.
+
+1. **Hare** — tap **Record a trail** and start recording. No connection is
+   required. An unfinished recording has a shortcut on the opening screen.
+   Tap **Left**, **Straight**, **Right** or **U-turn** as you reach a junction.
+   A mark uses the latest recorded point (within 30 seconds, accuracy within
+   20 m). Tapping again on the same point replaces it. **Undo last** removes
+   the most recent mark. Finish locks the marks and opens **Trail directions**.
+   Review the distances from the start, or reopen via **Saved trail directions**.
+   Street names and unmarked turns are estimates. Outside the bundled Sydney
+   and Melbourne areas or at uncertain junctions, expect **Street unknown**.
+   Return to **Hare**, pair the laptop if prompted, sync and
+   select a trail. Confirm creation. Show the private QR only to the leader.
+   Show the hound QR to everyone following. Return to Hare to show the codes
+   again. They live in memory and expire after 24 hours.
+2. **Trailmaster or trailmistress** — scan the private invitation, check the
+   address and join. At the starting point, tap **Start release**. Keep the map
+   open and allow precise location. Check **Show hounds’ view** to preview
+   published progress. If progress stalls, pause and use **Advance manually**
+   to preview and confirm a section. Pausing stops new matches. Pending progress
+   still syncs.
+3. **Hound** — scan the hound invitation. Wait for release. Tap the location
+   button to follow your own position. The trail grows as sections reach the
+   server. Turn marks appear with the corresponding points. The last received map remains in memory during outages.
+4. **End** revokes access for everyone. **Leave** only exits on this phone.
+   After leaving or restarting, rescan to recover server-confirmed progress.
+   Leaving while offline loses unsent progress.
+
+The [sharing rules](../../docs/PRIVACY.md#run-sharing) cover location inference
+and invitation handling. A phone out of LAN range cannot receive new sections.
+
 ## Recorder map
 
 The recorder renders a bundled Protomaps OSM base map through MapLibre Native. Raw GPS trail and waypoints are separate native annotations above it, with recording status and controls over the map. Pan/pinch changes the camera; **Follow my location** enables GPS following. Light/dark follows the phone's appearance, with larger street labels in both styles.
@@ -72,7 +126,10 @@ Response: `{"deviceToken","deviceId"}`
 
 ### Upload immutable recording
 
-`POST /api/v1/recordings`
+Unmarked trails use `POST /api/v1/recordings`. Trails with turn marks use
+`POST /api/v1/recordings/directions` so an older server cannot silently
+discard them. If sync shows **Retry pending**, check the server version
+and retry after upgrading. Local review works throughout.
 
 Headers: `Authorization: Bearer <device token>` and `Idempotency-Key: <recording UUID>`.
 
